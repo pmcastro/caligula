@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caligula 8.0 — Freeware chess engine · UCI + Winboard · NNUE</title>
+<meta name="description" content="Caligula 8.0 is a freeware chess engine for Windows, Linux and Android with full UCI and Winboard support and an embedded NNUE network (750-s_eval-65).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1020'/%3E%3Ctext x='32' y='46' font-size='42' text-anchor='middle' fill='%23f5b942'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060913; --bg2:#0a1022; --surface:rgba(255,255,255,.035); --surface2:rgba(255,255,255,.06);
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+  --text:#eef2fa; --muted:#9aa7bd; --muted2:#6f7c93;
+  --gold:#f5b942; --gold2:#ffd778; --amber:#ff9d3c; --cyan:#5bc8ff; --violet:#8b7bff; --green:#5fe0a0;
+  --radius:22px; --maxw:1160px;
+  --font-head:'Space Grotesk',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-body:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+::selection{background:rgba(245,185,66,.35)}
+.bg-glow{position:fixed;inset:0;z-index:-2;pointer-events:none;background:
+  radial-gradient(900px 520px at 78% -8%,rgba(245,185,66,.16),transparent 60%),
+  radial-gradient(760px 520px at 6% 22%,rgba(91,200,255,.10),transparent 62%),
+  radial-gradient(700px 600px at 50% 105%,rgba(139,123,255,.12),transparent 60%),
+  linear-gradient(180deg,#060913 0%,#080d1b 48%,#060913 100%)}
+.bg-grid{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 85% 70% at 50% 20%,#000 25%,transparent 80%);
+  -webkit-mask-image:radial-gradient(ellipse 85% 70% at 50% 20%,#000 25%,transparent 80%)}
+.wrap{width:min(var(--maxw),92vw);margin:0 auto}
+
+/* Header */
+header.site{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  background:rgba(6,9,19,.72);border-bottom:1px solid transparent;transition:border-color .3s,background .3s}
+header.site.scrolled{border-bottom-color:var(--line);background:rgba(6,9,19,.88)}
+.nav{display:flex;align-items:center;gap:22px;height:70px}
+.brand{display:flex;align-items:center;gap:11px;font-family:var(--font-head);font-weight:700;font-size:1.18rem;letter-spacing:.2px;flex:none}
+.brand .mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:21px;color:#1a1204;
+  background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,var(--amber));box-shadow:0 6px 22px rgba(245,185,66,.35)}
+.brand small{font-family:var(--font-mono);font-weight:500;font-size:.72rem;color:var(--gold);border:1px solid rgba(245,185,66,.35);border-radius:999px;padding:1px 7px;margin-left:2px}
+.navlinks{display:flex;gap:4px;margin-left:auto;align-items:center}
+.navlinks a{font-size:.88rem;color:var(--muted);padding:8px 11px;border-radius:999px;transition:color .2s,background .2s;white-space:nowrap}
+.navlinks a:hover{color:var(--text);background:var(--surface2)}
+.nav-actions{display:flex;align-items:center;gap:10px;flex:none}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface);gap:2px}
+.lang button{border:0;background:transparent;color:var(--muted);font-size:.78rem;font-weight:600;padding:5px 10px;border-radius:999px;cursor:pointer;transition:.2s}
+.lang button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1204}
+.nav-cta{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:.86rem;padding:9px 16px;border-radius:999px;
+  background:linear-gradient(135deg,var(--gold2),var(--gold) 60%,var(--amber));color:#1a1204;box-shadow:0 8px 26px rgba(245,185,66,.28);transition:transform .2s,box-shadow .2s;white-space:nowrap}
+.nav-cta:hover{transform:translateY(-1px);box-shadow:0 12px 32px rgba(245,185,66,.4)}
+.burger{display:none;border:1px solid var(--line);background:var(--surface);width:40px;height:40px;border-radius:12px;cursor:pointer;align-items:center;justify-content:center}
+.burger svg{width:20px;height:20px}
+
+/* Hero */
+.hero{position:relative;padding:78px 0 54px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:46px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:.78rem;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);
+  border:1px solid rgba(245,185,66,.28);background:rgba(245,185,66,.07);padding:7px 13px;border-radius:999px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px var(--gold);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45;transform:scale(.82)}}
+h1.hero-title{font-family:var(--font-head);font-weight:700;font-size:clamp(3rem,6.4vw,5.4rem);line-height:.96;letter-spacing:-.035em;margin:20px 0 14px}
+h1.hero-title .grad{background:linear-gradient(110deg,#fff 8%,var(--gold2) 44%,var(--amber) 78%,#fff 105%);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% auto;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:200% center}}
+.hero-tag{font-family:var(--font-head);font-size:clamp(1.12rem,1.6vw,1.38rem);font-weight:500;color:#dbe3f1;margin:0 0 14px;max-width:34em}
+.hero-desc{color:var(--muted);font-size:1rem;max-width:35.5em;margin:0 0 28px}
+.hero-btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:17px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:15px;font-weight:600;font-size:.96rem;cursor:pointer;border:1px solid transparent;transition:transform .2s,box-shadow .2s,background .2s,border-color .2s}
+.btn svg{width:18px;height:18px;flex:none}
+.btn-primary{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,var(--amber));color:#1a1204;box-shadow:0 14px 38px rgba(245,185,66,.32)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 20px 46px rgba(245,185,66,.45)}
+.btn-ghost{background:var(--surface);border-color:var(--line2);color:var(--text)}
+.btn-ghost:hover{background:var(--surface2);border-color:rgba(255,255,255,.28);transform:translateY(-2px)}
+.btn .stack{display:flex;flex-direction:column;text-align:left;line-height:1.15}
+.btn .stack small{font-weight:500;font-size:.72rem;opacity:.72}
+.sha-pill{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:13px;padding:9px 10px 9px 14px;max-width:100%;width:fit-content}
+.sha-pill .lbl{font-size:.72rem;color:var(--muted2);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+.sha-pill code{font-family:var(--font-mono);font-size:.72rem;color:#c8d3e6;word-break:break-all}
+.copy-btn{border:1px solid var(--line2);background:var(--surface2);color:#dbe3f1;font-size:.74rem;font-weight:600;padding:6px 10px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.2s;flex:none}
+.copy-btn:hover{background:rgba(245,185,66,.14);border-color:rgba(245,185,66,.4);color:var(--gold2)}
+.copy-btn.ok{background:rgba(95,224,160,.15);border-color:rgba(95,224,160,.45);color:var(--green)}
+
+/* Hero art */
+.hero-art{position:relative;height:500px;perspective:1200px}
+.orb{position:absolute;left:50%;top:50%;width:380px;height:380px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,rgba(255,215,120,.30),rgba(245,185,66,.08) 42%,transparent 68%);filter:blur(2px)}
+.ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(245,185,66,.22);transform:translate(-50%,-50%)}
+.ring.r1{width:420px;height:420px;border-style:dashed;animation:spin 42s linear infinite}
+.ring.r2{width:315px;height:315px;border-color:rgba(91,200,255,.18)}
+.ring.r3{width:520px;height:520px;border-color:rgba(255,255,255,.06)}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.logo-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-2deg);width:min(470px,88%);border-radius:24px;padding:12px;
+  background:linear-gradient(160deg,#fffdf7,#f1e7d3);border:1px solid rgba(245,185,66,.55);
+  box-shadow:0 34px 90px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.35) inset;animation:float 7s ease-in-out infinite}
+@keyframes float{50%{transform:translate(-50%,-54%) rotate(-.8deg)}}
+.logo-card img{display:block;width:100%;height:auto;border-radius:13px;background:#000}
+.art-glyph{position:absolute;font-size:74px;line-height:1;opacity:.16;color:#fff;text-shadow:0 0 30px rgba(245,185,66,.45);user-select:none;pointer-events:none;animation:drift 9s ease-in-out infinite}
+.art-glyph.g1{left:2%;top:12%;font-size:86px;color:var(--gold2);opacity:.22;animation-delay:-2s}
+.art-glyph.g2{right:2%;top:6%;font-size:64px;color:var(--cyan);opacity:.18;animation-delay:-4s}
+.art-glyph.g3{right:6%;bottom:4%;font-size:90px;color:var(--gold2);opacity:.14;animation-delay:-1s}
+.art-glyph.g4{left:6%;bottom:6%;font-size:58px;color:var(--violet);opacity:.2;animation-delay:-5s}
+@keyframes drift{50%{transform:translateY(-14px) rotate(4deg)}}
+.chip{position:absolute;display:flex;align-items:center;gap:9px;font-size:.78rem;font-weight:600;color:#e8eefb;padding:9px 13px;border-radius:14px;
+  background:rgba(12,18,34,.78);border:1px solid rgba(255,255,255,.13);box-shadow:0 16px 36px rgba(0,0,0,.4);backdrop-filter:blur(10px);white-space:nowrap;animation:chipfloat 8s ease-in-out infinite}
+.chip .ic{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex:none}
+.chip.c1{left:-2%;top:19%;animation-delay:-1s}.chip.c1 .ic{background:rgba(245,185,66,.2);color:var(--gold2)}
+.chip.c2{right:-3%;top:31%;animation-delay:-3s}.chip.c2 .ic{background:rgba(91,200,255,.18);color:var(--cyan)}
+.chip.c3{left:0;bottom:17%;animation-delay:-5s}.chip.c3 .ic{background:rgba(95,224,160,.18);color:var(--green)}
+.chip.c4{right:-1%;bottom:9%;animation-delay:-2s}.chip.c4 .ic{background:rgba(139,123,255,.2);color:#b4aaff}
+@keyframes chipfloat{50%{transform:translateY(-9px)}}
+.hero-board{position:absolute;left:50%;bottom:-26px;transform:translateX(-50%) rotateX(62deg);width:330px;height:190px;border-radius:12px;
+  background:conic-gradient(from 0deg,rgba(245,185,66,.22) 0 25%,rgba(255,255,255,.05) 0 50%,rgba(245,185,66,.22) 0 75%,rgba(255,255,255,.05) 0);
+  background-size:46px 46px;box-shadow:0 0 60px rgba(245,185,66,.18);opacity:.7;mask-image:linear-gradient(180deg,transparent,#000 35%,#000 70%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,#000 35%,#000 70%,transparent);pointer-events:none}
+
+/* Ticker */
+.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);overflow:hidden;padding:14px 0;margin-top:26px}
+.ticker-track{display:flex;gap:34px;width:max-content;animation:ticker 34s linear infinite}
+.ticker span{display:inline-flex;align-items:center;gap:12px;font-family:var(--font-head);font-size:.86rem;font-weight:500;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.ticker span::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--gold);opacity:.8}
+@keyframes ticker{to{transform:translateX(-50%)}}
+
+/* Sections */
+section{padding:86px 0 10px;position:relative}
+.sec-head{max-width:720px;margin-bottom:38px}
+.sec-head.center{margin-left:auto;margin-right:auto;text-align:center}
+h2{font-family:var(--font-head);font-weight:700;font-size:clamp(1.9rem,3.6vw,3rem);line-height:1.06;letter-spacing:-.025em;margin:14px 0 12px}
+h2 .grad{background:linear-gradient(100deg,#fff,var(--gold2) 60%,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sec-sub{color:var(--muted);font-size:1.02rem;margin:0}
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:var(--radius);padding:24px;overflow:hidden;transition:transform .25s,border-color .25s,background .25s}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(245,185,66,.5),transparent 35%,transparent 65%,rgba(91,200,255,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .25s;pointer-events:none}
+.card:hover{transform:translateY(-4px);border-color:var(--line2);background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
+.card:hover::before{opacity:1}
+.ic-box{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;margin-bottom:16px;border:1px solid var(--line2);background:rgba(245,185,66,.1);color:var(--gold2)}
+.ic-box svg{width:22px;height:22px}
+.ic-box.cyan{background:rgba(91,200,255,.1);color:var(--cyan)}
+.ic-box.green{background:rgba(95,224,160,.1);color:var(--green)}
+.ic-box.violet{background:rgba(139,123,255,.12);color:#b4aaff}
+.card h3{font-family:var(--font-head);font-size:1.12rem;font-weight:600;margin:0 0 8px;letter-spacing:-.01em}
+.card p{color:var(--muted);font-size:.93rem;margin:0}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pill{font-size:.72rem;font-weight:600;color:#cfd9ec;border:1px solid var(--line);background:rgba(255,255,255,.035);border-radius:999px;padding:4px 10px}
+.pill.gold{color:var(--gold2);border-color:rgba(245,185,66,.3);background:rgba(245,185,66,.08)}
+
+/* Strength */
+.strength-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:stretch}
+.range-card{padding:28px}
+.range-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.range-top strong{font-family:var(--font-head);font-size:1.05rem}
+.range-top span{font-family:var(--font-mono);font-size:.8rem;color:var(--gold2)}
+.range-bar{position:relative;height:14px;border-radius:999px;background:linear-gradient(90deg,#2b3550,var(--cyan) 30%,var(--green) 58%,var(--gold) 82%,var(--amber));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 28px rgba(245,185,66,.18);margin:16px 0 10px}
+.range-bar i{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 0 4px rgba(6,9,19,.9),0 0 18px rgba(255,255,255,.65)}
+.range-labels{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.72rem;color:var(--muted2);margin-bottom:20px}
+.range-note{font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
+.level-list{display:grid;gap:12px}
+.level{display:flex;gap:13px;align-items:flex-start;padding:15px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.level .num{font-family:var(--font-mono);font-size:.72rem;color:var(--gold2);border:1px solid rgba(245,185,66,.28);background:rgba(245,185,66,.08);border-radius:9px;padding:3px 7px;flex:none;margin-top:2px}
+.level strong{display:block;font-family:var(--font-head);font-size:.98rem;font-weight:600}
+.level span{display:block;color:var(--muted);font-size:.85rem;margin-top:2px}
+
+/* Download */
+.download-card{display:grid;grid-template-columns:1.05fr .95fr;gap:0;border-radius:28px;overflow:hidden;border:1px solid rgba(245,185,66,.28);
+  background:linear-gradient(135deg,rgba(245,185,66,.11),rgba(255,255,255,.03) 38%,rgba(91,200,255,.06));box-shadow:0 40px 90px rgba(0,0,0,.45)}
+.download-main{padding:36px}
+.download-main h3{font-family:var(--font-head);font-size:2rem;letter-spacing:-.02em;margin:0 0 4px}
+.dl-meta{font-family:var(--font-mono);font-size:.8rem;color:var(--muted);margin-bottom:22px}
+.dl-btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.dl-alt{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dl-alt .lbl{font-size:.78rem;color:var(--muted2);width:100%;margin-bottom:2px}
+.link-chip{display:inline-flex;align-items:center;gap:7px;font-size:.82rem;font-weight:500;color:#dce5f5;border:1px solid var(--line2);background:rgba(255,255,255,.04);padding:8px 12px;border-radius:11px;transition:.2s}
+.link-chip:hover{border-color:rgba(245,185,66,.45);color:var(--gold2);background:rgba(245,185,66,.08)}
+.download-side{padding:36px;background:rgba(4,7,15,.45);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:20px}
+.hash-box{border:1px dashed rgba(245,185,66,.4);border-radius:16px;padding:15px 16px;background:rgba(245,185,66,.05)}
+.hash-box .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);font-weight:600;margin-bottom:7px}
+.hash-row{display:flex;gap:8px;align-items:flex-start}
+.hash-row code{font-family:var(--font-mono);font-size:.76rem;line-height:1.55;color:#f2e4c4;word-break:break-all}
+.inside-title{font-family:var(--font-head);font-size:1rem;font-weight:600;margin:0 0 10px}
+.inside{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.inside li{display:flex;gap:10px;font-size:.84rem;color:var(--muted)}
+.inside li b{color:#dbe3f1;font-weight:600}
+.inside li::before{content:"▸";color:var(--gold);font-size:.8rem;line-height:1.6}
+.dl-note{font-size:.76rem;color:var(--muted2);margin:0}
+
+/* Config */
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin-bottom:18px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;color:var(--muted);font-size:.84rem;font-weight:600;padding:9px 14px;border-radius:10px;cursor:pointer;transition:.2s}
+.tabs button.active{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1204}
+.config-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+.code-card{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#080c17;box-shadow:0 28px 60px rgba(0,0,0,.35)}
+.code-head{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025)}
+.code-head .dots{display:flex;gap:6px;margin-right:6px}
+.code-head .dots i{width:10px;height:10px;border-radius:50%;background:#2a3348;display:block}
+.code-head .dots i:nth-child(1){background:#ff6b6b}.code-head .dots i:nth-child(2){background:#f5b942}.code-head .dots i:nth-child(3){background:#5fe0a0}
+.code-head .title{font-family:var(--font-mono);font-size:.76rem;color:var(--muted)}
+.code-head .copy-btn{margin-left:auto}
+pre{margin:0;padding:20px 20px;overflow-x:auto;font-family:var(--font-mono);font-size:.8rem;line-height:1.75;color:#c9d5ea}
+pre .c{color:#5d6b85}
+pre .k{color:var(--gold2)}
+pre .v{color:var(--cyan)}
+pre .s{color:var(--green)}
+.tabpane{display:none}
+.tabpane.active{display:block}
+.cfg-notes{display:grid;gap:12px}
+.cfg-note{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:16px 18px}
+.cfg-note h4{margin:0 0 5px;font-family:var(--font-head);font-size:.92rem;font-weight:600;color:#e9eefb}
+.cfg-note p{margin:0;font-size:.84rem;color:var(--muted)}
+
+/* History */
+.timeline{position:relative;margin-left:8px;padding-left:28px;border-left:1px solid var(--line)}
+.tl-item{position:relative;padding:0 0 24px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item::before{content:"";position:absolute;left:-34px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid var(--muted2)}
+.tl-item.current::before{border-color:var(--gold);background:var(--gold);box-shadow:0 0 16px rgba(245,185,66,.65)}
+.tl-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:4px}
+.tl-head strong{font-family:var(--font-head);font-size:1.1rem;font-weight:700}
+.tl-item.current .tl-head strong{color:var(--gold2)}
+.tl-head span{font-family:var(--font-mono);font-size:.74rem;color:var(--muted2)}
+.tl-item p{margin:0;color:var(--muted);font-size:.9rem}
+
+/* Old versions */
+.old-card{display:flex;flex-direction:column;gap:8px}
+.old-card h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 8px;border:1px solid var(--line2);color:var(--muted)}
+.tag.dead{opacity:.65;align-self:flex-start}
+.old-link{display:inline-flex;align-items:center;gap:7px;font-size:.84rem;font-weight:600;color:var(--gold2);margin-top:6px}
+.old-link:hover{text-decoration:underline}
+
+/* Credits */
+.credits-card{padding:30px}
+.credits-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 26px;margin-top:18px}
+.credits-grid div{font-size:.88rem;color:var(--muted);display:flex;gap:9px}
+.credits-grid div::before{content:"♞";color:var(--gold);font-size:.85rem}
+.credits-grid b{color:#dbe3f1;font-weight:600}
+
+/* Footer */
+footer.site{margin-top:86px;border-top:1px solid var(--line);padding:34px 0 42px;background:rgba(4,7,15,.5)}
+.foot{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.foot .left{display:flex;align-items:center;gap:12px}
+.foot .left .mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:20px;color:#1a1204;background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,var(--amber))}
+.foot small{color:var(--muted2);font-size:.78rem;display:block}
+.foot .links{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--muted)}
+.foot .links a:hover{color:var(--gold2)}
+.copyline{margin-top:20px;padding-top:18px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted2);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+
+/* Reveal */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* Mobile */
+@media (max-width:1040px){
+  .navlinks{display:none}
+  .burger{display:inline-flex}
+  .navlinks.open{display:flex;position:absolute;top:70px;left:0;right:0;flex-direction:column;align-items:stretch;gap:2px;padding:12px 4vw 16px;background:rgba(6,9,19,.97);border-bottom:1px solid var(--line);backdrop-filter:blur(18px)}
+  .navlinks.open a{padding:11px 14px}
+  .hero-grid{grid-template-columns:1fr;gap:30px}
+  .hero-art{height:420px;order:-1}
+  .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .strength-wrap,.download-card,.config-grid{grid-template-columns:1fr}
+  .download-side{border-left:0;border-top:1px solid var(--line)}
+  .nav-cta span.long{display:none}
+}
+@media (max-width:640px){
+  .g3,.g2{grid-template-columns:1fr}
+  .hero{padding-top:46px}
+  .hero-art{height:360px}
+  .chip{font-size:.7rem;padding:7px 10px}
+  .chip.c1{left:0}.chip.c2{right:0}.chip.c3{left:0}.chip.c4{right:0}
+  .download-main,.download-side{padding:24px}
+  .credits-grid{grid-template-columns:1fr}
+  section{padding-top:64px}
+  .sha-pill{width:100%}
+  .nav{gap:10px}
+  .brand small{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="bg-grid"></div>
+
+<header class="site" id="top">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Caligula">
+      <span class="mark">♞</span>
+      <span>Caligula <small>8.0</small></span>
+    </a>
+    <nav class="navlinks" id="navlinks" aria-label="Main">
+      <a href="#whatsnew" data-i18n="nav.new">What's new</a>
+      <a href="#strength" data-i18n="nav.levels">Levels</a>
+      <a href="#download" data-i18n="nav.download">Download</a>
+      <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="#config" data-i18n="nav.config">Configuration</a>
+      <a href="#history" data-i18n="nav.history">History</a>
+      <a href="#old" data-i18n="nav.old">Old versions</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" class="active">EN</button>
+        <button type="button" data-lang="es">ES</button>
+      </div>
+      <a class="nav-cta" href="#download">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span class="long" data-i18n="nav.downloadBtn">Download 8.0</span><span class="short" style="display:none" data-i18n="nav.downloadBtnShort">ZIP</span>
+      </a>
+      <button class="burger" id="burger" aria-label="Menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">Released October 4, 2026 · Freeware</span></span>
+      <h1 class="hero-title">Caligula <span class="grad">8.0</span></h1>
+      <p class="hero-tag" data-i18n="hero.tagline">A freeware chess engine with full UCI and Winboard support, an embedded NNUE network and strength levels calibrated against Stockfish 17.1.</p>
+      <p class="hero-desc" data-i18n="hero.desc">Based on TSCP and developed by Pedro Castro and Andrés Valverde (since version 2.0). Self-contained: the neural network lives inside the binary — no external .nnue file needed.</p>
+      <div class="hero-btns">
+        <a class="btn btn-primary" href="Caligula_8.0.zip" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span class="stack"><span data-i18n="hero.btnDownload">Download Caligula 8.0</span><small data-i18n="hero.btnSmall">ZIP · 9.4 MB · freeware</small></span>
+        </a>
+        <a class="btn btn-ghost" href="https://sites.google.com/view/dirtychess/dirtychess" target="_blank" rel="noopener">
+          <span data-i18n="hero.btnOfficial">Dirty Chess Engines</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+        </a>
+      </div>
+      <div class="sha-pill">
+        <span class="lbl" data-i18n="hero.shaLabel">SHA-256</span>
+        <code id="heroSha">726FBC93D53DA22D2B67502D4177D8E2579982366C3AC8F349875C524D06064D</code>
+        <button class="copy-btn" data-copy="#heroSha" data-i18n="hero.copy">Copy</button>
+      </div>
+      <div class="pill-row" style="margin-top:14px">
+        <a class="pill gold" href="https://computerchess.org.uk/4040/rating_list_all.html" target="_blank" rel="noopener" data-i18n="hero.ccrl">CCRL 40/15 · 3364 Elo · Caligula 8.0 64-bit (18-dic-2026) ↗</a>
+        <a class="pill" href="https://danasah-chess.duckdns.org/" target="_blank" rel="noopener">DanaȘah ↗</a>
+        <a class="pill" href="https://elo-vasco.duckdns.org/" target="_blank" rel="noopener" data-i18n="hero.elovasco">Calculadora Elo Vasco ↗</a>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="orb"></div>
+      <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <span class="art-glyph g1">♞</span><span class="art-glyph g2">♛</span><span class="art-glyph g3">♜</span><span class="art-glyph g4">♝</span>
+      <div class="logo-card"><img src="logo.png" alt="Caligula — Chess Engine" width="1774" height="887"></div>
+      <div class="chip c1"><span class="ic">◈</span><span data-i18n="hero.v1">NNUE embedded</span></div>
+      <div class="chip c2"><span class="ic">⚡</span><span data-i18n="hero.v2">Calibrated vs Stockfish 17.1</span></div>
+      <div class="chip c3"><span class="ic">⌘</span><span data-i18n="hero.v3">Full UCI + Winboard</span></div>
+      <div class="chip c4"><span class="ic">✦</span><span data-i18n="hero.v4">13 random easy levels</span></div>
+      <div class="hero-board"></div>
+    </div>
+  </div>
+</section>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<!-- WHAT'S NEW -->
+<section id="whatsnew">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="new.eyebrow">What's new</span></span>
+      <h2><span data-i18n="new.title1">Built for</span> <span class="grad">8.0</span></h2>
+      <p class="sec-sub" data-i18n="new.sub">Everything that changed in the October 2026 release.</p>
+    </div>
+    <div class="grid g3" id="newsGrid"></div>
+  </div>
+</section>
+
+<!-- STRENGTH -->
+<section id="strength">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="str.eyebrow">Strength levels</span></span>
+      <h2><span data-i18n="str.title1">From random moves to</span> <span class="grad" data-i18n="str.title2">full power</span></h2>
+      <p class="sec-sub" data-i18n="str.sub">Set UCI_LimitStrength to true and choose how to limit the engine. With default settings Caligula always plays at full strength.</p>
+    </div>
+    <div class="strength-wrap">
+      <div class="card range-card reveal">
+        <div class="range-top"><strong data-i18n="str.rangeTitle">UCI_Elo range</strong><span>750 — 3200</span></div>
+        <div class="range-bar"><i style="left:8%"></i><i style="left:36%"></i><i style="left:64%"></i><i style="left:92%"></i></div>
+        <div class="range-labels"><span>750</span><span>1400</span><span>2200</span><span>3200</span></div>
+        <p class="range-note" data-i18n="str.rangeNote">UCI_Elo targets a strength on a FIDE or CCRL scale (select it with Elo Type). Levels are calibrated against Stockfish 17.1.</p>
+        <div class="pill-row">
+          <span class="pill gold" data-i18n="str.p1">UCI_Elo 750–3200</span>
+          <span class="pill" data-i18n="str.p2">FIDE / CCRL scale</span>
+          <span class="pill" data-i18n="str.p3">Skill Level 0–100</span>
+          <span class="pill" data-i18n="str.p4">13 random easy levels</span>
+        </div>
+      </div>
+      <div class="level-list">
+        <div class="level reveal"><span class="num">01</span><div><strong data-i18n="str.l1t">UCI_Elo · 750–3200</strong><span data-i18n="str.l1d">Target strength on a FIDE or CCRL scale; choose the scale with Elo Type.</span></div></div>
+        <div class="level reveal"><span class="num">02</span><div><strong data-i18n="str.l2t">Skill Level · 0–100</strong><span data-i18n="str.l2d">A simple skill slider where 100 means full strength.</span></div></div>
+        <div class="level reveal"><span class="num">03</span><div><strong data-i18n="str.l3t">Random Easy Levels · 13 levels</strong><span data-i18n="str.l3d">From Random_Move to Magnus_Carlsen_2882. Each game picks a random Elo inside the level's window.</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DOWNLOAD -->
+<section id="download">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="dl.eyebrow">Official download</span></span>
+      <h2><span data-i18n="dl.title1">Get</span> <span class="grad">Caligula 8.0</span></h2>
+      <p class="sec-sub" data-i18n="dl.sub">The official distribution is maintained by Andrés Valverde on Dirty Chess Engines.</p>
+    </div>
+    <div class="download-card reveal">
+      <div class="download-main">
+        <h3>Caligula_8.0.zip</h3>
+        <div class="dl-meta" data-i18n="dl.meta">ZIP · 9,399,356 bytes · Windows · Linux · Android · book · README · checksums</div>
+        <div class="dl-btns">
+          <a class="btn btn-primary" href="Caligula_8.0.zip" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span data-i18n="dl.btnZip">Download ZIP (9.4 MB)</span>
+          </a>
+          <a class="btn btn-ghost" href="README.txt" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg>
+            <span>README.txt</span>
+          </a>
+          <a class="btn btn-ghost" href="checksums.txt" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>checksums.txt</span>
+          </a>
+        </div>
+        <div class="dl-alt">
+          <span class="lbl" data-i18n="dl.altTitle">Other official sources</span>
+          <a class="link-chip" href="https://sites.google.com/view/dirtychess/dirtychess" target="_blank" rel="noopener"><span data-i18n="dl.alt1">Dirty Chess Engines</span> ↗</a>
+          <a class="link-chip" href="https://drive.google.com/file/d/1ytp2BG-ebBGUWJUMGSVz7jHl0VRvgOql/view" target="_blank" rel="noopener"><span data-i18n="dl.alt2">Google Drive (direct ZIP)</span> ↗</a>
+        </div>
+      </div>
+      <div class="download-side">
+        <div class="hash-box">
+          <div class="lbl" data-i18n="dl.shaTitle">SHA-256 · Caligula_8.0.zip</div>
+          <div class="hash-row">
+            <code id="dlSha">726FBC93D53DA22D2B67502D4177D8E2579982366C3AC8F349875C524D06064D</code>
+            <button class="copy-btn" data-copy="#dlSha" data-i18n="hero.copy">Copy</button>
+          </div>
+        </div>
+        <div>
+          <h4 class="inside-title" data-i18n="dl.insideTitle">What's inside</h4>
+          <ul class="inside" id="insideList"></ul>
+        </div>
+        <p class="dl-note" data-i18n="dl.note">Binaries only, opening book, README and checksums. Freeware · © Pedro Castro &amp; Andrés Valverde · All rights reserved.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="feat.eyebrow">Features</span></span>
+      <h2><span data-i18n="feat.title1">Small, sharp and</span> <span class="grad" data-i18n="feat.title2">self-contained</span></h2>
+      <p class="sec-sub" data-i18n="feat.sub">Classic TSCP foundation, modern evaluation and the protocols you need.</p>
+    </div>
+    <div class="grid g3" id="featuresGrid"></div>
+  </div>
+</section>
+
+<!-- CONFIG -->
+<section id="config">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="cfg.eyebrow">Configuration</span></span>
+      <h2><span data-i18n="cfg.title1">Tune it</span> <span class="grad" data-i18n="cfg.title2">your way</span></h2>
+      <p class="sec-sub" data-i18n="cfg.sub">All options below are taken from the Caligula 8.0 README.</p>
+    </div>
+    <div class="tabs reveal" role="tablist">
+      <button type="button" class="active" data-tab="uci" data-i18n="cfg.tabUci">UCI options</button>
+      <button type="button" data-tab="xboard" data-i18n="cfg.tabXboard">Winboard / xboard</button>
+      <button type="button" data-tab="strength" data-i18n="cfg.tabStrength">Strength examples</button>
+    </div>
+    <div class="config-grid">
+      <div class="reveal">
+        <div class="code-card tabpane active" id="pane-uci">
+          <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="title">UCI · setoption</span><button class="copy-btn" data-copy="#codeUci" data-i18n="hero.copy">Copy</button></div>
+<pre id="codeUci"><span class="c"># Strength levels (default settings = full strength)</span>
+<span class="k">setoption</span> name <span class="v">UCI_LimitStrength</span> value <span class="s">true</span>
+<span class="k">setoption</span> name <span class="v">Elo Type</span> value <span class="s">FIDE</span>            <span class="c"># FIDE or CCRL</span>
+<span class="k">setoption</span> name <span class="v">UCI_Elo</span> value <span class="s">1800</span>             <span class="c"># 750-3200</span>
+<span class="k">setoption</span> name <span class="v">Strength Mode</span> value <span class="s">Skill Level</span>   <span class="c"># or Random Easy Level</span>
+<span class="k">setoption</span> name <span class="v">Skill Level</span> value <span class="s">100</span>          <span class="c"># 0-100 (100 = full strength)</span>
+<span class="k">setoption</span> name <span class="v">Random Easy Level</span> value <span class="s">&lt;level&gt;</span>
+
+<span class="c"># Engine options</span>
+<span class="k">setoption</span> name <span class="v">Hash</span> value <span class="s">256</span>                  <span class="c"># hash size in MB</span>
+<span class="k">setoption</span> name <span class="v">Use NNUE</span> value <span class="s">true</span>
+<span class="k">setoption</span> name <span class="v">OwnBook</span> value <span class="s">true</span>
+<span class="k">setoption</span> name <span class="v">Book File</span> value <span class="s">caligula.bin</span>
+<span class="k">setoption</span> name <span class="v">EGBB Path</span> value <span class="s">&lt;path&gt;</span>
+<span class="k">setoption</span> name <span class="v">Move Overhead</span> value <span class="s">&lt;ms&gt;</span></pre>
+        </div>
+        <div class="code-card tabpane" id="pane-xboard">
+          <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="title">Winboard / xboard · command line</span><button class="copy-btn" data-copy="#codeXboard" data-i18n="hero.copy">Copy</button></div>
+<pre id="codeXboard"><span class="k">xboard</span>           <span class="c"># force the xboard protocol</span>
+<span class="k">hash</span> N           <span class="c"># hash size in Mb (default 256)          (--hash)</span>
+<span class="k">use_nn</span>           <span class="c"># force NNUE eval on                     (--nnue)</span>
+<span class="k">no_nn</span>            <span class="c"># force HCE eval (weaker)                (--no-nnue / --hce)</span>
+<span class="k">own_book</span>         <span class="c"># use the Polyglot opening book          (--own-book)</span>
+<span class="k">book_file</span> S      <span class="c"># opening book file (default caligula.bin) (--book-file)</span>
+<span class="k">egbb_path</span> S      <span class="c"># path for Scorpio endgame bitbases      (--egbb-path)</span>
+<span class="k">move_overhead</span> N  <span class="c"># extra time margin per move in ms       (--move-overhead)</span>
+<span class="k">log</span>              <span class="c"># enable the log file                    (--log)</span></pre>
+        </div>
+        <div class="code-card tabpane" id="pane-strength">
+          <div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="title">Strength · setoption</span><button class="copy-btn" data-copy="#codeStrength" data-i18n="hero.copy">Copy</button></div>
+<pre id="codeStrength"><span class="c"># Exact Elo on the FIDE or CCRL scale</span>
+<span class="k">setoption</span> name <span class="v">UCI_LimitStrength</span> value <span class="s">true</span>
+<span class="k">setoption</span> name <span class="v">Elo Type</span> value <span class="s">FIDE</span>
+<span class="k">setoption</span> name <span class="v">UCI_Elo</span> value <span class="s">1800</span>
+
+<span class="c"># Or a Skill Level (0-100)</span>
+<span class="k">setoption</span> name <span class="v">Strength Mode</span> value <span class="s">Skill Level</span>
+<span class="k">setoption</span> name <span class="v">Skill Level</span> value <span class="s">50</span>
+
+<span class="c"># Or one of the 13 Random Easy Levels</span>
+<span class="k">setoption</span> name <span class="v">Strength Mode</span> value <span class="s">Random Easy Level</span>
+<span class="k">setoption</span> name <span class="v">Random Easy Level</span> value <span class="s">&lt;level&gt;</span></pre>
+        </div>
+      </div>
+      <div class="cfg-notes reveal">
+        <div class="cfg-note"><h4 data-i18n="cfg.n1t">How UCI options work</h4><p data-i18n="cfg.n1d">Options are set with setoption. Main UCI options: Hash, Use NNUE, OwnBook, Book File, EGBB Path and Move Overhead, plus the strength options.</p></div>
+        <div class="cfg-note"><h4 data-i18n="cfg.n2t">Winboard / xboard mode</h4><p data-i18n="cfg.n2d">The same options are exposed to the GUI as feature options: Hash_Size, Use_NNUE, OwnBook, Book_File, EGBB_Path and Clear_Hash. Command-line options also accept the --name aliases.</p></div>
+        <div class="cfg-note"><h4 data-i18n="cfg.n3t">Default strength</h4><p data-i18n="cfg.n3d">With default settings the engine always plays at full strength. Set UCI_LimitStrength to true to enable UCI_Elo, Skill Level or Random Easy Level. Elo Type selects FIDE or CCRL.</p></div>
+        <div class="cfg-note"><h4 data-i18n="cfg.n4t">Opening book &amp; bitbases</h4><p data-i18n="cfg.n4d">The Polyglot book caligula.bin is optional: enable it with OwnBook (UCI) or own_book (xboard). 5-men Scorpio bitbases are optional too; set their path with EGBB Path / egbb_path.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section id="history">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="hist.eyebrow">Version history</span></span>
+      <h2><span data-i18n="hist.title1">From 2.0 to</span> <span class="grad">8.0</span></h2>
+      <p class="sec-sub" data-i18n="hist.sub">The version history as listed in the Caligula 8.0 README.</p>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </div>
+</section>
+
+<!-- OLD VERSIONS -->
+<section id="old">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="old.eyebrow">Legacy</span></span>
+      <h2><span data-i18n="old.title1">Old versions</span></h2>
+      <p class="sec-sub" data-i18n="old.sub">Kept for historical interest. The current version is 8.0.</p>
+    </div>
+    <div class="grid g2" id="oldGrid"></div>
+  </div>
+</section>
+
+<!-- CREDITS -->
+<section id="credits">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow"><span class="dot"></span><span data-i18n="cred.eyebrow">Credits</span></span>
+      <h2><span data-i18n="cred.title1">Standing on shoulders</span></h2>
+      <p class="sec-sub" data-i18n="cred.sub">Caligula exists thanks to these people and projects.</p>
+    </div>
+    <div class="card credits-card reveal">
+      <p style="margin:0;color:var(--muted);font-size:.94rem" data-i18n="cred.authors">Caligula is developed by Pedro Castro and Andrés Valverde (since version 2.0).</p>
+      <div class="credits-grid" id="creditsGrid"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot">
+      <div class="left">
+        <span class="mark">♞</span>
+        <div><strong style="font-family:var(--font-head)">Caligula 8.0</strong><small data-i18n="foot.tag">Freeware chess engine · UCI + Winboard · NNUE</small></div>
+      </div>
+      <div class="links">
+        <a href="#download" data-i18n="nav.download">Download</a>
+        <a href="README.txt" target="_blank" rel="noopener">README.txt</a>
+        <a href="checksums.txt" target="_blank" rel="noopener">checksums.txt</a>
+        <a href="https://sites.google.com/view/dirtychess/dirtychess" target="_blank" rel="noopener">Dirty Chess Engines ↗</a>
+        <a href="https://danasah-chess.duckdns.org/" target="_blank" rel="noopener">DanaȘah ↗</a>
+        <a href="https://elo-vasco.duckdns.org/" target="_blank" rel="noopener" data-i18n="hero.elovasco">Calculadora Elo Vasco ↗</a>
+        <a href="https://pedrox.wixsite.com/caligula" target="_blank" rel="noopener" data-i18n="foot.legacy">Legacy site ↗</a>
+      </div>
+    </div>
+    <div class="copyline">
+      <span data-i18n="foot.copy">© Pedro Castro &amp; Andrés Valverde · Freeware · All rights reserved.</span>
+      <span data-i18n="foot.made">Caligula 8.0 · October 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+const I18N = {
+  en: {
+    'nav.new':"What's new",'nav.levels':"Levels",'nav.download':"Download",'nav.features':"Features",'nav.config':"Configuration",'nav.history':"History",'nav.old':"Old versions",'nav.downloadBtn':"Download 8.0",'nav.downloadBtnShort':"ZIP",
+    'hero.eyebrow':"Released October 4, 2026 · Freeware",
+    'hero.tagline':"A freeware chess engine with full UCI and Winboard support, an embedded NNUE network and strength levels calibrated against Stockfish 17.1.",
+    'hero.desc':"Based on TSCP and developed by Pedro Castro and Andrés Valverde (since version 2.0). Self-contained: the neural network lives inside the binary — no external .nnue file needed.",
+    'hero.btnDownload':"Download Caligula 8.0",'hero.btnSmall':"ZIP · 9.4 MB · freeware",'hero.btnOfficial':"Dirty Chess Engines",
+    'hero.shaLabel':"SHA-256",'hero.copy':"Copy",'hero.copied':"Copied!",
+    'hero.ccrl':"CCRL 40/15 · 3364 Elo · Caligula 8.0 64-bit (18 Dec 2026) ↗",'hero.elovasco':"Basque Elo calculator ↗",
+    'hero.v1':"NNUE embedded",'hero.v2':"Calibrated vs Stockfish 17.1",'hero.v3':"Full UCI + Winboard",'hero.v4':"13 random easy levels",
+    'new.eyebrow':"What's new",'new.title1':"Built for",'new.sub':"Everything that changed in the October 2026 release.",
+    'str.eyebrow':"Strength levels",'str.title1':"From random moves to",'str.title2':"full power",
+    'str.sub':"Set UCI_LimitStrength to true and choose how to limit the engine. With default settings Caligula always plays at full strength.",
+    'str.rangeTitle':"UCI_Elo range",'str.rangeNote':"UCI_Elo targets a strength on a FIDE or CCRL scale (select it with Elo Type). Levels are calibrated against Stockfish 17.1.",
+    'str.p1':"UCI_Elo 750–3200",'str.p2':"FIDE / CCRL scale",'str.p3':"Skill Level 0–100",'str.p4':"13 random easy levels",
+    'str.l1t':"UCI_Elo · 750–3200",'str.l1d':"Target strength on a FIDE or CCRL scale; choose the scale with Elo Type.",
+    'str.l2t':"Skill Level · 0–100",'str.l2d':"A simple skill slider where 100 means full strength.",
+    'str.l3t':"Random Easy Levels · 13 levels",'str.l3d':"From Random_Move to Magnus_Carlsen_2882. Each game picks a random Elo inside the level's window.",
+    'dl.eyebrow':"Official download",'dl.title1':"Get",'dl.sub':"The official distribution is maintained by Andrés Valverde on Dirty Chess Engines.",
+    'dl.meta':"ZIP · 9,399,356 bytes · Windows · Linux · Android · book · README · checksums",
+    'dl.btnZip':"Download ZIP (9.4 MB)",'dl.altTitle':"Other official sources",'dl.alt1':"Dirty Chess Engines",'dl.alt2':"Google Drive (direct ZIP)",
+    'dl.shaTitle':"SHA-256 · Caligula_8.0.zip",'dl.insideTitle':"What's inside",
+    'dl.note':"Binaries only, opening book, README and checksums. Freeware · © Pedro Castro & Andrés Valverde · All rights reserved.",
+    'feat.eyebrow':"Features",'feat.title1':"Small, sharp and",'feat.title2':"self-contained",'feat.sub':"Classic TSCP foundation, modern evaluation and the protocols you need.",
+    'cfg.eyebrow':"Configuration",'cfg.title1':"Tune it",'cfg.title2':"your way",'cfg.sub':"All options below are taken from the Caligula 8.0 README.",
+    'cfg.tabUci':"UCI options",'cfg.tabXboard':"Winboard / xboard",'cfg.tabStrength':"Strength examples",
+    'cfg.n1t':"How UCI options work",'cfg.n1d':"Options are set with setoption. Main UCI options: Hash, Use NNUE, OwnBook, Book File, EGBB Path and Move Overhead, plus the strength options.",
+    'cfg.n2t':"Winboard / xboard mode",'cfg.n2d':"The same options are exposed to the GUI as feature options: Hash_Size, Use_NNUE, OwnBook, Book_File, EGBB_Path and Clear_Hash. Command-line options also accept the --name aliases.",
+    'cfg.n3t':"Default strength",'cfg.n3d':"With default settings the engine always plays at full strength. Set UCI_LimitStrength to true to enable UCI_Elo, Skill Level or Random Easy Level. Elo Type selects FIDE or CCRL.",
+    'cfg.n4t':"Opening book & bitbases",'cfg.n4d':"The Polyglot book caligula.bin is optional: enable it with OwnBook (UCI) or own_book (xboard). 5-men Scorpio bitbases are optional too; set their path with EGBB Path / egbb_path.",
+    'hist.eyebrow':"Version history",'hist.title1':"From 2.0 to",'hist.sub':"The version history as listed in the Caligula 8.0 README.",
+    'old.eyebrow':"Legacy",'old.title1':"Old versions",'old.sub':"Kept for historical interest. The current version is 8.0.",
+    'cred.eyebrow':"Credits",'cred.title1':"Standing on shoulders",'cred.sub':"Caligula exists thanks to these people and projects.",
+    'cred.authors':"Caligula is developed by Pedro Castro and Andrés Valverde (since version 2.0).",
+    'foot.tag':"Freeware chess engine · UCI + Winboard · NNUE",'foot.legacy':"Legacy site ↗",'foot.copy':"© Pedro Castro & Andrés Valverde · Freeware · All rights reserved.",'foot.made':"Caligula 8.0 · October 2026"
+  },
+  es: {
+    'nav.new':"Novedades",'nav.levels':"Niveles",'nav.download':"Descargar",'nav.features':"Características",'nav.config':"Configuración",'nav.history':"Historia",'nav.old':"Versiones antiguas",'nav.downloadBtn':"Descargar 8.0",'nav.downloadBtnShort':"ZIP",
+    'hero.eyebrow':"Publicada el 4 de octubre de 2026 · Freeware",
+    'hero.tagline':"Motor de ajedrez freeware con soporte completo de UCI y Winboard, red NNUE integrada y niveles de fuerza calibrados contra Stockfish 17.1.",
+    'hero.desc':"Basado en TSCP y desarrollado por Pedro Castro y Andrés Valverde (desde la versión 2.0). Autocontenido: la red neuronal va dentro del binario, sin fichero .nnue externo.",
+    'hero.btnDownload':"Descargar Caligula 8.0",'hero.btnSmall':"ZIP · 9,4 MB · freeware",'hero.btnOfficial':"Dirty Chess Engines",
+    'hero.shaLabel':"SHA-256",'hero.copy':"Copiar",'hero.copied':"¡Copiado!",
+    'hero.ccrl':"CCRL 40/15 · 3364 Elo · Caligula 8.0 64-bit (18-dic-2026) ↗",'hero.elovasco':"Calculadora Elo Vasco ↗",
+    'hero.v1':"NNUE integrada",'hero.v2':"Calibrado vs Stockfish 17.1",'hero.v3':"UCI + Winboard completos",'hero.v4':"13 niveles fáciles aleatorios",
+    'new.eyebrow':"Novedades",'new.title1':"Hecho para la",'new.sub':"Todo lo que cambió en la versión de octubre de 2026.",
+    'str.eyebrow':"Niveles de fuerza",'str.title1':"De jugadas al azar a",'str.title2':"toda la potencia",
+    'str.sub':"Activa UCI_LimitStrength y elige cómo limitar el motor. Con los ajustes por defecto Caligula siempre juega a fuerza completa.",
+    'str.rangeTitle':"Rango de UCI_Elo",'str.rangeNote':"UCI_Elo fija la fuerza objetivo en escala FIDE o CCRL (se elige con Elo Type). Niveles calibrados contra Stockfish 17.1.",
+    'str.p1':"UCI_Elo 750–3200",'str.p2':"Escala FIDE / CCRL",'str.p3':"Skill Level 0–100",'str.p4':"13 niveles fáciles aleatorios",
+    'str.l1t':"UCI_Elo · 750–3200",'str.l1d':"Fuerza objetivo en escala FIDE o CCRL; elige la escala con Elo Type.",
+    'str.l2t':"Skill Level · 0–100",'str.l2d':"Un deslizador de habilidad donde 100 es la fuerza completa.",
+    'str.l3t':"Random Easy Levels · 13 niveles",'str.l3d':"De Random_Move a Magnus_Carlsen_2882. En cada partida sortea un Elo aleatorio dentro del intervalo del nivel.",
+    'dl.eyebrow':"Descarga oficial",'dl.title1':"Consigue",'dl.sub':"La distribución oficial la mantiene Andrés Valverde en Dirty Chess Engines.",
+    'dl.meta':"ZIP · 9.399.356 bytes · Windows · Linux · Android · libro · README · checksums",
+    'dl.btnZip':"Descargar ZIP (9,4 MB)",'dl.altTitle':"Otras fuentes oficiales",'dl.alt1':"Dirty Chess Engines",'dl.alt2':"Google Drive (ZIP directo)",
+    'dl.shaTitle':"SHA-256 · Caligula_8.0.zip",'dl.insideTitle':"Contenido",
+    'dl.note':"Solo binarios, libro de aperturas, README y checksums. Freeware · © Pedro Castro & Andrés Valverde · Todos los derechos reservados.",
+    'feat.eyebrow':"Características",'feat.title1':"Pequeño, afilado y",'feat.title2':"autocontenido",'feat.sub':"Base clásica TSCP, evaluación moderna y los protocolos que necesitas.",
+    'cfg.eyebrow':"Configuración",'cfg.title1':"Configúralo",'cfg.title2':"a tu manera",'cfg.sub':"Todas las opciones de abajo están tomadas del README de Caligula 8.0.",
+    'cfg.tabUci':"Opciones UCI",'cfg.tabXboard':"Winboard / xboard",'cfg.tabStrength':"Ejemplos de fuerza",
+    'cfg.n1t':"Cómo funcionan las opciones UCI",'cfg.n1d':"Las opciones se fijan con setoption. Opciones UCI principales: Hash, Use NNUE, OwnBook, Book File, EGBB Path y Move Overhead, además de las de fuerza.",
+    'cfg.n2t':"Modo Winboard / xboard",'cfg.n2d':"Las mismas opciones se exponen a la GUI como feature options: Hash_Size, Use_NNUE, OwnBook, Book_File, EGBB_Path y Clear_Hash. Las opciones de línea de comandos aceptan también los alias --name.",
+    'cfg.n3t':"Fuerza por defecto",'cfg.n3d':"Con los ajustes por defecto el motor siempre juega a fuerza completa. Activa UCI_LimitStrength para habilitar UCI_Elo, Skill Level o Random Easy Level. Elo Type elige FIDE o CCRL.",
+    'cfg.n4t':"Libro y bitbases",'cfg.n4d':"El libro Polyglot caligula.bin es opcional: actívalo con OwnBook (UCI) u own_book (xboard). Las bitbases de 5 hombres de Scorpio también son opcionales; indica su ruta con EGBB Path / egbb_path.",
+    'hist.eyebrow':"Historial de versiones",'hist.title1':"De la 2.0 a la",'hist.sub':"El historial de versiones tal como aparece en el README de Caligula 8.0.",
+    'old.eyebrow':"Legado",'old.title1':"Versiones antiguas",'old.sub':"Se conservan por interés histórico. La versión actual es la 8.0.",
+    'cred.eyebrow':"Créditos",'cred.title1':"Sobre hombros de gigantes",'cred.sub':"Caligula existe gracias a estas personas y proyectos.",
+    'cred.authors':"Caligula está desarrollado por Pedro Castro y Andrés Valverde (desde la versión 2.0).",
+    'foot.tag':"Motor de ajedrez freeware · UCI + Winboard · NNUE",'foot.legacy':"Web antigua ↗",'foot.copy':"© Pedro Castro & Andrés Valverde · Freeware · Todos los derechos reservados.",'foot.made':"Caligula 8.0 · Octubre de 2026"
+  }
+};
+
+const DATA = {
+  news: [
+    {ic:'code', cls:'', en:['Full UCI protocol',"Caligula now speaks full UCI and works with any UCI GUI (Arena, BanksiaGUI, Cutechess, Fritz, Shredder, Chess for Android…) in addition to Winboard."], es:["Protocolo UCI completo","Caligula habla UCI completo y funciona con cualquier GUI UCI (Arena, BanksiaGUI, Cutechess, Fritz, Shredder, Chess for Android…) además de Winboard."]},
+    {ic:'chip', cls:'cyan', en:['NNUE 750-s_eval-65 embedded',"The new evaluation network is built into the binary. Nothing else to download: no external .nnue file."], es:["NNUE 750-s_eval-65 integrada","La nueva red de evaluación va dentro del binario. No hay que descargar nada más: sin fichero .nnue externo."]},
+    {ic:'levels', cls:'green', en:['Strength levels',"Calibrated against Stockfish 17.1: UCI_Elo, Skill Level and 13 random easy levels."], es:["Niveles de fuerza","Calibrados contra Stockfish 17.1: UCI_Elo, Skill Level y 13 niveles fáciles aleatorios."]},
+    {ic:'search', cls:'', en:['Search improvements',"Verified razoring, re-tuned RFP, null move, SEE pruning and LMR, plus principal variation rebuilt from the hash table."], es:["Mejoras de búsqueda","Razoring verificado, RFP, null move, SEE pruning y LMR retuneados, además de PV reconstruida desde la tabla hash."]},
+    {ic:'android', cls:'violet', en:['Android OEX package',"New Android OEX engine package (APK) with ARM64 dot-product support and x86_64 for emulators."], es:["Paquete Android OEX","Nuevo paquete de motor Android OEX (APK) con soporte ARM64 dot-product y x86_64 para emuladores."]},
+    {ic:'bug', cls:'green', en:['Bug fixes',"Several bugs fixed in this release, including bitbase probing and PV reconstruction."], es:["Corrección de errores","Varios errores corregidos en esta versión, incluida la sonda de bitbases y la reconstrucción de PV."]}
+  ],
+  inside: [
+    {en:["Windows/:","caligula_80-AV-avx2-bmi2.exe (recommended), AVX2+BMI2 PGO build and popcnt build for older CPUs"], es:["Windows/:","caligula_80-AV-avx2-bmi2.exe (recomendado), versión PGO AVX2+BMI2 y versión popcnt para CPUs antiguas"]},
+    {en:["Linux/:","caligula_80-AV-avx2-bmi2 (recommended) and popcnt; run chmod +x after unzipping"], es:["Linux/:","caligula_80-AV-avx2-bmi2 (recomendado) y popcnt; ejecuta chmod +x tras descomprimir"]},
+    {en:["Android/:","CaligulaEngine8.0.apk (OEX) plus standalone binaries for DroidFish-style GUIs and emulators"], es:["Android/:","CaligulaEngine8.0.apk (OEX) y binarios sueltos para GUIs tipo DroidFish y emuladores"]},
+    {en:["book/:","caligula.bin (PolyGlot opening book)"], es:["book/:","caligula.bin (libro de aperturas PolyGlot)"]},
+    {en:["README.txt and checksums.txt","Usage, options and SHA-256 checksums"], es:["README.txt y checksums.txt","Uso, opciones y sumas SHA-256"]}
+  ],
+  features: [
+    {ic:'code', cls:'', en:['UCI + Winboard',"Full UCI support and Winboard/xboard compatibility. Use it from any UCI-capable GUI or your favourite Winboard interface."], es:["UCI + Winboard","Soporte UCI completo y compatibilidad Winboard/xboard. Úsalo desde cualquier GUI UCI o tu interfaz Winboard favorita."]},
+    {ic:'chip', cls:'cyan', en:['NNUE evaluation',"New NNUE network (750-s_eval-65) embedded in the binary. No external .nnue file is required."], es:["Evaluación NNUE","Nueva red NNUE (750-s_eval-65) integrada en el binario. No hace falta fichero .nnue externo."]},
+    {ic:'book', cls:'', en:['Based on TSCP',"Board representation and move generation based on TSCP, with thanks to Tom Kerrigan."], es:["Basado en TSCP","Representación del tablero y generación de jugadas basadas en TSCP, con agradecimiento a Tom Kerrigan."]},
+    {ic:'levels', cls:'green', en:['Opening book',"PolyGlot-format book (caligula.bin) by default. Optional: enable it with OwnBook (UCI) or own_book (xboard)."], es:["Libro de aperturas","Libro en formato PolyGlot (caligula.bin) por defecto. Opcional: actívalo con OwnBook (UCI) u own_book (xboard)."]},
+    {ic:'search', cls:'violet', en:['Endgame bitbases',"Optional 5-men Scorpio bitbases (egbb) support, thanks to Daniel Shawul."], es:["Bitbases de finales","Soporte opcional de bitbases de 5 hombres de Scorpio (egbb), gracias a Daniel Shawul."]},
+    {ic:'search', cls:'', en:['Search',"Verified razoring, re-tuned RFP, null move, SEE pruning and LMR; hash table with principal variation rebuilt from the hash."], es:["Búsqueda","Razoring verificado, RFP, null move, SEE pruning y LMR retuneados; tabla hash con PV reconstruida desde la hash."]},
+    {ic:'platforms', cls:'cyan', en:['Platforms',"Windows, Linux and Android builds. Check the download section for the exact files and usage notes."], es:["Plataformas","Versiones para Windows, Linux y Android. Consulta la sección de descarga para los ficheros exactos y notas de uso."]},
+    {ic:'heart', cls:'green', en:['Freeware',"Freeware by Pedro Castro and Andrés Valverde (since 2.0). All rights reserved."], es:["Freeware","Freeware de Pedro Castro y Andrés Valverde (desde la 2.0). Todos los derechos reservados."]}
+  ],
+  history: [
+    {v:"8.0", d:"October 2026", esd:"Octubre de 2026", cur:true,
+     en:"Full UCI protocol; strength levels (UCI_Elo, Skill Level, Random Easy Levels) calibrated vs SF 17.1; new NNUE (750-s_eval-65); search re-tuning (razoring verified, RFP, null move, SEE pruning, LMR, PV rebuild); Android OEX APK; move_overhead and log options.",
+     es:"Protocolo UCI completo; niveles de fuerza (UCI_Elo, Skill Level, Random Easy Levels) calibrados contra SF 17.1; nueva NNUE (750-s_eval-65); búsqueda retuneada (razoring verificado, RFP, null move, SEE pruning, LMR, PV reconstruida); APK Android OEX; opciones move_overhead y log."},
+    {v:"7.0", d:"March 2026", esd:"Marzo de 2026", en:"Bug fixes. New eval network (same architecture, different labelling). +30 Elo LTC expected.", es:"Errores corregidos. Nueva red de evaluación (misma arquitectura, etiquetado distinto). +30 Elo LTC esperados."},
+    {v:"6.0", d:"February 2026", esd:"Febrero de 2026", en:"New eval network. 740 million positions, new architecture 768→1024→32→1. +30/40 Elo increment.", es:"Nueva red de evaluación. 740 millones de posiciones, nueva arquitectura 768→1024→32→1. Incremento de +30/40 Elo."},
+    {v:"5.0", d:"February 2026", esd:"Febrero de 2026", en:"New evaluation network (NN). 520 million positions from CCRL games. +25 Elo estimated.", es:"Nueva red de evaluación (NN). 520 millones de posiciones de partidas CCRL. +25 Elo estimados."},
+    {v:"4.0", d:"January 2026", esd:"Enero de 2026", en:"NN accumulator incremental update. Static eval used for pruning is now full eval. Pruning margins lowered a lot.", es:"Actualización incremental del acumulador NN. La evaluación estática usada para poda ahora es la evaluación completa. Márgenes de poda reducidos mucho."},
+    {v:"3.1", d:"January 2026", esd:"Enero de 2026", en:"Some small search tweaks. Bug fixed in time management. +10/15 Elo.", es:"Pequeños ajustes de búsqueda. Error corregido en la gestión del tiempo. +10/15 Elo."},
+    {v:"3.0", d:"December 2025", esd:"Diciembre de 2025", en:"New Cerebrum 2.0 library. New NN (2.0.1). +90 Elo approx. over 2.0.", es:"Nueva librería Cerebrum 2.0. Nueva NN (2.0.1). +90 Elo aprox. sobre la 2.0."},
+    {v:"2.0", d:"November 2025", esd:"Noviembre de 2025", en:"Added Cerebrum 1.0 eval network. Built from 4 million games from CEGT, CCRL and ICCF. +280 Elo over 1.1.", es:"Añadida la red de evaluación Cerebrum 1.0. Construida con 4 millones de partidas de CEGT, CCRL e ICCF. +280 Elo sobre la 1.1."}
+  ],
+  old: [
+    {t_en:"Caligula 1.1", t_es:"Caligula 1.1", tag_en:"Windows 32/64 bits · Linux 64 bits", tag_es:"Windows 32/64 bits · Linux 64 bits",
+     en:"Fixes a bug in version 1.0b: with Polyglot's own book, illegal moves could appear after the opening book.", es:"Corrige un error de la versión 1.0b: con el libro propio de Polyglot podían aparecer jugadas ilegales tras la apertura.",
+     href:"https://www.mediafire.com/file/u2sp7zpckt5oshd/caligula11bin.zip/file", link_en:"Download on MediaFire", link_es:"Descargar en MediaFire"},
+    {t_en:"Caligula 0.7b", t_es:"Caligula 0.7b", tag_en:"Pocket PC", tag_es:"Pocket PC",
+     en:"Pocket PC version. No download link is available on this site.", es:"Versión para Pocket PC. No hay enlace de descarga disponible en esta web.", href:"", link_en:"", link_es:""},
+    {t_en:"PolyGlot Book", t_es:"Libro PolyGlot", tag_en:"caligula.bin", tag_es:"caligula.bin",
+     en:"PolyGlot opening book file.", es:"Fichero de libro de aperturas PolyGlot.",
+     href:"http://www.mediafire.com/file/u42sia51un1d8xv/caligula.bin/file", link_en:"Download on MediaFire", link_es:"Descargar en MediaFire"},
+    {t_en:"Bitbases", t_es:"Bitbases", tag_en:"5-men Scorpio egbb", tag_es:"Scorpio egbb 5 hombres",
+     en:"5-men Scorpio endgame bitbases (egbb5men.zip).", es:"Bitbases de finales de 5 hombres de Scorpio (egbb5men.zip).",
+     href:"http://www.mediafire.com/file/5a2fpvq6u4w6d2e/egbb5men.zip/file", link_en:"Download on MediaFire", link_es:"Descargar en MediaFire"}
+  ],
+  credits: [
+    {en:["Tom Kerrigan","TSCP source code"], es:["Tom Kerrigan","código fuente de TSCP"]},
+    {en:["Fabien Letouzey","PolyGlot book format"], es:["Fabien Letouzey","formato de libro PolyGlot"]},
+    {en:["Michel Van den Bergh","code to use the PolyGlot format"], es:["Michel Van den Bergh","código para usar el formato PolyGlot"]},
+    {en:["Daniel Shawul","egbbs"], es:["Daniel Shawul","egbbs"]},
+    {en:["Ed Schroder","imbalance tables"], es:["Ed Schroder","tablas de desequilibrio"]},
+    {en:["David Carteau","Cerebrum library and valuable help coding"], es:["David Carteau","librería Cerebrum y valiosa ayuda con el código"]},
+    {en:["Jim Ablett","engine compilations"], es:["Jim Ablett","compilaciones del motor"]},
+    {en:["All chess engine testers","and programmers who shared code and ideas"], es:["Todos los probadores de motores","y programadores que compartieron código e ideas"]}
+  ]
+};
+
+const ICONS = {
+  code:'<path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/>',
+  chip:'<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  levels:'<path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  android:'<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 18h6"/>',
+  bug:'<circle cx="12" cy="13" r="5"/><path d="M12 8V4M7 6l2 2M17 6l-2 2M3 13h4M17 13h4M5 19l2.5-2M19 19l-2.5-2"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  platforms:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>'
+};
+function svg(ic){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[ic]||ICONS.chip)+'</svg>'; }
+
+let lang = (localStorage.getItem('caligula-lang') || (navigator.language||'en').toLowerCase().startsWith('es') ? 'es' : 'en');
+if (!localStorage.getItem('caligula-lang')) lang = (navigator.language||'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+
+function build(){
+  // ticker
+  const tick = document.getElementById('tickerTrack');
+  const tickItems = lang==='es'
+    ? ['UCI + Winboard','NNUE 750-s_eval-65','UCI_Elo 750–3200','Skill Level 0–100','Libro PolyGlot','Bitbases Scorpio 5 hombres','Windows · Linux · Android','Freeware']
+    : ['UCI + Winboard','NNUE 750-s_eval-65','UCI_Elo 750–3200','Skill Level 0–100','PolyGlot book','Scorpio 5-men bitbases','Windows · Linux · Android','Freeware'];
+  tick.innerHTML = [...tickItems, ...tickItems].map(t=>`<span>${t}</span>`).join('');
+
+  const news = document.getElementById('newsGrid');
+  news.innerHTML = DATA.news.map(n=>{
+    const [t,d] = lang==='es'?n.es:n.en;
+    return `<article class="card reveal"><div class="ic-box ${n.cls}">${svg(n.ic)}</div><h3>${t}</h3><p>${d}</p></article>`;
+  }).join('');
+
+  const inside = document.getElementById('insideList');
+  inside.innerHTML = DATA.inside.map(i=>{
+    const [b,t] = lang==='es'?i.es:i.en;
+    return `<li><span><b>${b}</b> ${t}</span></li>`;
+  }).join('');
+
+  const feats = document.getElementById('featuresGrid');
+  feats.innerHTML = DATA.features.map(n=>{
+    const [t,d] = lang==='es'?n.es:n.en;
+    return `<article class="card reveal"><div class="ic-box ${n.cls}">${svg(n.ic)}</div><h3>${t}</h3><p>${d}</p></article>`;
+  }).join('');
+
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = DATA.history.map(h=>{
+    const date = lang==='es'?h.esd:h.d;
+    const txt = lang==='es'?h.es:h.en;
+    return `<div class="tl-item reveal ${h.cur?'current':''}"><div class="tl-head"><strong>${h.v}</strong><span>${date}</span></div><p>${txt}</p></div>`;
+  }).join('');
+
+  const oldG = document.getElementById('oldGrid');
+  oldG.innerHTML = DATA.old.map(o=>{
+    const title = lang==='es'?o.t_es:o.t_en;
+    const tag = lang==='es'?o.tag_es:o.tag_en;
+    const txt = lang==='es'?o.es:o.en;
+    const linkTxt = lang==='es'?o.link_es:o.link_en;
+    const link = o.href ? `<a class="old-link" href="${o.href}" target="_blank" rel="noopener">${linkTxt} ↗</a>` : `<span class="tag dead">${lang==='es'?'Sin enlace':'No link'}</span>`;
+    return `<article class="card old-card reveal"><h3>${title} <span class="tag">${tag}</span></h3><p>${txt}</p>${link}</article>`;
+  }).join('');
+
+  const cg = document.getElementById('creditsGrid');
+  cg.innerHTML = DATA.credits.map(c=>{
+    const [a,b] = lang==='es'?c.es:c.en;
+    return `<div><span><b>${a}</b> — ${b}</span></div>`;
+  }).join('');
+
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n');
+    if (lang==='es' && I18N.es[k]!==undefined) el.textContent = I18N.es[k];
+    else if (I18N.en[k]!==undefined) el.textContent = I18N.en[k];
+  });
+  document.querySelectorAll('.copy-btn').forEach(b=>{ b.textContent = I18N[lang]['hero.copy']; });
+  document.documentElement.lang = lang;
+  document.title = lang==='es'
+    ? 'Caligula 8.0 — Motor de ajedrez freeware · UCI + Winboard · NNUE'
+    : 'Caligula 8.0 — Freeware chess engine · UCI + Winboard · NNUE';
+  const md = document.querySelector('meta[name=description]');
+  if (md) md.content = lang==='es'
+    ? 'Caligula 8.0 es un motor de ajedrez freeware para Windows, Linux y Android con soporte completo de UCI y Winboard y red NNUE integrada (750-s_eval-65).'
+    : 'Caligula 8.0 is a freeware chess engine for Windows, Linux and Android with full UCI and Winboard support and an embedded NNUE network (750-s_eval-65).';
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
+  document.querySelectorAll('.tabs button').forEach(b=>{ b.textContent = I18N[lang]['cfg.' + ({uci:'tabUci',xboard:'tabXboard',strength:'tabStrength'}[b.dataset.tab])]; });
+  observeReveals();
+}
+
+function setLang(l){
+  lang = l; localStorage.setItem('caligula-lang', l); build();
+}
+
+// tabs
+document.querySelectorAll('.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active', b===btn));
+    document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active', p.id==='pane-'+btn.dataset.tab));
+  });
+});
+
+// copy buttons
+document.addEventListener('click', async (e)=>{
+  const b = e.target.closest('.copy-btn'); if(!b) return;
+  const sel = b.getAttribute('data-copy');
+  const el = document.querySelector(sel); if(!el) return;
+  const text = el.innerText;
+  try { await navigator.clipboard.writeText(text); }
+  catch(err){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(_){} ta.remove(); }
+  const old = b.textContent; b.textContent = I18N[lang]['hero.copied']; b.classList.add('ok');
+  setTimeout(()=>{ b.textContent = I18N[lang]['hero.copy']; b.classList.remove('ok'); }, 1800);
+});
+
+// language buttons
+document.querySelectorAll('.lang button').forEach(btn=>btn.addEventListener('click', ()=>setLang(btn.dataset.lang)));
+
+// mobile menu
+const burger = document.getElementById('burger');
+const nl = document.getElementById('navlinks');
+burger.addEventListener('click', ()=>{
+  const open = nl.classList.toggle('open'); burger.setAttribute('aria-expanded', open);
+  burger.innerHTML = open
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+});
+nl.querySelectorAll('a').forEach(a=>a.addEventListener('click', ()=>{ nl.classList.remove('open'); burger.setAttribute('aria-expanded','false'); }));
+
+// header shadow
+const header = document.querySelector('header.site');
+window.addEventListener('scroll', ()=>{ header.classList.toggle('scrolled', window.scrollY > 8); }, {passive:true});
+
+// reveals
+let io;
+function observeReveals(){
+  if (!('IntersectionObserver' in window)) { document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in')); return; }
+  if (io) io.disconnect();
+  io = new IntersectionObserver((entries)=>{
+    entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+  }, {threshold:.08, rootMargin:'0px 0px -30px 0px'});
+  document.querySelectorAll('.reveal').forEach(el=>{ if(!el.classList.contains('in')) io.observe(el); });
+}
+
+build();
+</script>
+</body>
+</html>
